@@ -1,0 +1,7 @@
+{
+  "selected": 3,
+  "conformers_written": 3,
+  "conformer_failures": 0,
+  "tanimoto_threshold": 0.65,
+  "dual_probability_threshold": 0.7
+}

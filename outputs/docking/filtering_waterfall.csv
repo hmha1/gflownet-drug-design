@@ -1,0 +1,6 @@
+﻿step,remaining_compounds
+Valid data,19957
+Both rounded probabilities >= 0.70,272
+HBD <= 5,250
+HBA <= 10,203
+Remove duplicate standardized SMILES,203
