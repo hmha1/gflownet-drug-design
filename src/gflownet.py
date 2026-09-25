@@ -20,15 +20,15 @@ from gfn.estimators import DiscretePolicyEstimator
 from gfn.gflownet import TBGFlowNet
 from gfn.states import DiscreteStates
 
-from .hoa_tin_hoc import chuan_hoa_smiles, dem_nguyen_to, tinh_thuoc_tinh
-from .qsar import du_doan_xac_suat_goi_mo_hinh, kiem_tra_goi_mo_hinh_phan_lop
+from .chemistry import canonicalize_smiles, count_elements, calculate_properties
+from .qsar import predict_model_proba, validate_classifier_bundle
 
 
-NGUYEN_TO_THUOC_DIEN_HINH = {6, 7, 8, 9, 15, 16, 17, 35, 53}
-NGUYEN_TO_HIEM_CAN_TAN_SUAT_CAO = {15, 35, 53}  # P, Br, I
+ALLOWED_ATOMIC_NUMBERS = {6, 7, 8, 9, 15, 16, 17, 35, 53}
+RARE_ATOMIC_NUMBERS = {15, 35, 53}  # P, Br, I
 
 
-def dat_seed_torch(seed: int = 42) -> None:
+def set_torch_seed(seed: int = 42) -> None:
     """Set deterministic seeds for Python, NumPy, and PyTorch."""
     random.seed(seed)
     np.random.seed(seed)
@@ -37,66 +37,66 @@ def dat_seed_torch(seed: int = 42) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def _nhan_brics_so(nhan: str) -> int:
+def _brics_label_number(label: str) -> int:
     """BRICS uses labels 7a/7b, but dummy-atom isotopes in SMILES retain only the number 7."""
-    return int("".join(c for c in str(nhan) if c.isdigit()))
+    return int("".join(c for c in str(label) if c.isdigit()))
 
 
-def _cap_tuong_thich_brics() -> set[tuple[int, int]]:
-    cap: set[tuple[int, int]] = set()
-    for nhom in BRICS.reactionDefs:
-        for a, b, _ in nhom:
-            ia, ib = _nhan_brics_so(a), _nhan_brics_so(b)
-            cap.add((ia, ib))
-            cap.add((ib, ia))
-    return cap
+def _brics_compatible_pairs() -> set[tuple[int, int]]:
+    pair: set[tuple[int, int]] = set()
+    for group in BRICS.reactionDefs:
+        for a, b, _ in group:
+            ia, ib = _brics_label_number(a), _brics_label_number(b)
+            pair.add((ia, ib))
+            pair.add((ib, ia))
+    return pair
 
 
-CAP_TUONG_THICH_BRICS = _cap_tuong_thich_brics()
+BRICS_COMPATIBLE_PAIRS = _brics_compatible_pairs()
 
 # BRICSBuild can generate many intermediate products that cannot be sanitized or kekulized.
 # These are normal rejected candidates, not errors that should stop training.
 # Instead of allowing RDKit to print every warning to stderr, count them for quantitative auditing.
-_THONG_KE_GHEP_BRICS: Counter[str] = Counter()
+_BRICS_BUILD_STATS: Counter[str] = Counter()
 
 
-def lay_thong_ke_ghep_brics(xoa: bool = False) -> dict[str, int | float]:
+def get_brics_build_stats(reset: bool = False) -> dict[str, int | float]:
     """Return statistics for attempted BRICS products and their rejection rate."""
-    lan_goi = int(_THONG_KE_GHEP_BRICS["lan_ghep_da_thu"])
-    thu = int(_THONG_KE_GHEP_BRICS["san_pham_da_thu"])
-    loai = int(_THONG_KE_GHEP_BRICS["sanitize_khong_dat"])
-    khong_co = int(_THONG_KE_GHEP_BRICS["khong_co_san_pham"])
-    ket_qua: dict[str, int | float] = {
-        "lan_ghep_da_thu": lan_goi,
-        "san_pham_da_thu": thu,
-        "sanitize_khong_dat": loai,
-        "san_pham_hop_le": int(_THONG_KE_GHEP_BRICS["san_pham_hop_le"]),
-        "khong_co_san_pham": khong_co,
-        "loi_bricsbuild": int(_THONG_KE_GHEP_BRICS["loi_bricsbuild"]),
-        "ty_le_sanitize_khong_dat": float(loai / thu) if thu else 0.0,
-        "ty_le_lan_ghep_khong_co_san_pham": float(khong_co / lan_goi) if lan_goi else 0.0,
+    attempts = int(_BRICS_BUILD_STATS["attempted_assemblies"])
+    products = int(_BRICS_BUILD_STATS["attempted_products"])
+    failed = int(_BRICS_BUILD_STATS["failed_sanitization"])
+    empty_attempts = int(_BRICS_BUILD_STATS["no_products"])
+    result: dict[str, int | float] = {
+        "attempted_assemblies": attempts,
+        "attempted_products": products,
+        "failed_sanitization": failed,
+        "valid_products": int(_BRICS_BUILD_STATS["valid_products"]),
+        "no_products": empty_attempts,
+        "brics_build_errors": int(_BRICS_BUILD_STATS["brics_build_errors"]),
+        "failed_sanitization_rate": float(failed / products) if products else 0.0,
+        "empty_assembly_rate": float(empty_attempts / attempts) if attempts else 0.0,
     }
-    if xoa:
-        _THONG_KE_GHEP_BRICS.clear()
-    return ket_qua
+    if reset:
+        _BRICS_BUILD_STATS.clear()
+    return result
 
 
-def lay_nhan_dummy(mol: Chem.Mol) -> tuple[int, ...]:
+def get_dummy_labels(mol: Chem.Mol) -> tuple[int, ...]:
     """Return isotope labels on BRICS dummy atoms."""
     return tuple(sorted(int(a.GetIsotope()) for a in mol.GetAtoms() if a.GetAtomicNum() == 0))
 
 
-def so_heavy_that(mol: Chem.Mol) -> int:
+def count_real_heavy_atoms(mol: Chem.Mol) -> int:
     """Count real heavy atoms, excluding BRICS dummy atoms."""
     return sum(1 for a in mol.GetAtoms() if a.GetAtomicNum() > 1)
 
 
-def co_nguyen_to_khong_phu_hop(mol: Chem.Mol) -> bool:
+def has_disallowed_atoms(mol: Chem.Mol) -> bool:
     """Reject fragments with radicals, real isotopes, or elements outside common drug-like space."""
     for atom in mol.GetAtoms():
         if atom.GetAtomicNum() == 0:
             continue
-        if atom.GetAtomicNum() not in NGUYEN_TO_THUOC_DIEN_HINH:
+        if atom.GetAtomicNum() not in ALLOWED_ATOMIC_NUMBERS:
             return True
         if atom.GetNumRadicalElectrons() != 0:
             return True
@@ -105,7 +105,7 @@ def co_nguyen_to_khong_phu_hop(mol: Chem.Mol) -> bool:
     return False
 
 
-def dong_dummy_bang_hydrogen(mol: Chem.Mol) -> Chem.Mol | None:
+def pair_dummies_with_hydrogen(mol: Chem.Mol) -> Chem.Mol | None:
     """Remove remaining open BRICS dummy atoms; RDKit adds hydrogens by valence during sanitization."""
     try:
         rw = Chem.RWMol(mol)
@@ -113,18 +113,18 @@ def dong_dummy_bang_hydrogen(mol: Chem.Mol) -> Chem.Mol | None:
             [a.GetIdx() for a in rw.GetAtoms() if a.GetAtomicNum() == 0], reverse=True
         ):
             rw.RemoveAtom(idx)
-        ket_qua = rw.GetMol()
+        result = rw.GetMol()
         # Do not log candidates that are expected to fail; simply return None.
         with rdBase.BlockLogs():
-            trang_thai = Chem.SanitizeMol(ket_qua, catchErrors=True)
-        if trang_thai != Chem.SanitizeFlags.SANITIZE_NONE:
+            status = Chem.SanitizeMol(result, catchErrors=True)
+        if status != Chem.SanitizeFlags.SANITIZE_NONE:
             return None
-        return ket_qua
+        return result
     except Exception:
         return None
 
 
-def ghep_brics_mot_buoc(mol_hien_tai: Chem.Mol, fragment: Chem.Mol) -> Chem.Mol | None:
+def attach_brics_fragment(current_mol: Chem.Mol, fragment: Chem.Mol) -> Chem.Mol | None:
     """Attach exactly one fragment through a BRICS reaction and select the smallest canonical product.
 
     Selecting the lexicographically smallest canonical product makes the transition
@@ -132,51 +132,51 @@ def ghep_brics_mot_buoc(mol_hien_tai: Chem.Mol, fragment: Chem.Mol) -> Chem.Mol 
     Because the state stores fragment order, the implemented DAG is a tree and the
     backward probability is 1.
     """
-    _THONG_KE_GHEP_BRICS["lan_ghep_da_thu"] += 1
-    san_pham: list[tuple[str, Chem.Mol]] = []
+    _BRICS_BUILD_STATS["attempted_assemblies"] += 1
+    products: list[tuple[str, Chem.Mol]] = []
     try:
         # RDKit writes kekulization errors to stderr before raising an exception.
         # Restrict BlockLogs to candidate evaluation so RDKit errors elsewhere remain visible.
         with rdBase.BlockLogs():
             generator = BRICS.BRICSBuild(
                 [fragment],
-                seeds=[mol_hien_tai],
+                seeds=[current_mol],
                 onlyCompleteMols=False,
                 uniquify=True,
                 scrambleReagents=False,
                 maxDepth=0,
             )
             for p in islice(generator, 64):
-                _THONG_KE_GHEP_BRICS["san_pham_da_thu"] += 1
-                trang_thai = Chem.SanitizeMol(p, catchErrors=True)
-                if trang_thai != Chem.SanitizeFlags.SANITIZE_NONE:
-                    _THONG_KE_GHEP_BRICS["sanitize_khong_dat"] += 1
+                _BRICS_BUILD_STATS["attempted_products"] += 1
+                status = Chem.SanitizeMol(p, catchErrors=True)
+                if status != Chem.SanitizeFlags.SANITIZE_NONE:
+                    _BRICS_BUILD_STATS["failed_sanitization"] += 1
                     continue
                 try:
                     smi = Chem.MolToSmiles(p, canonical=True, isomericSmiles=True)
                 except Exception:
-                    _THONG_KE_GHEP_BRICS["sanitize_khong_dat"] += 1
+                    _BRICS_BUILD_STATS["failed_sanitization"] += 1
                     continue
-                _THONG_KE_GHEP_BRICS["san_pham_hop_le"] += 1
-                san_pham.append((smi, Chem.Mol(p)))
+                _BRICS_BUILD_STATS["valid_products"] += 1
+                products.append((smi, Chem.Mol(p)))
     except Exception:
-        _THONG_KE_GHEP_BRICS["loi_bricsbuild"] += 1
+        _BRICS_BUILD_STATS["brics_build_errors"] += 1
         return None
-    if not san_pham:
-        _THONG_KE_GHEP_BRICS["khong_co_san_pham"] += 1
+    if not products:
+        _BRICS_BUILD_STATS["no_products"] += 1
         return None
-    san_pham.sort(key=lambda x: x[0])
-    return Chem.Mol(san_pham[0][1])
+    products.sort(key=lambda x: x[0])
+    return Chem.Mol(products[0][1])
 
 
-def tao_thu_vien_fragment(
+def build_fragment_vocabulary(
     smiles: list[str] | pd.Series,
-    tan_suat_toi_thieu: int = 8,
-    tan_suat_hiem_toi_thieu: int = 20,
-    so_fragment_toi_da: int = 512,
-    heavy_toi_thieu: int = 3,
-    heavy_toi_da: int = 20,
-    dummy_toi_da: int = 3,
+    min_frequency: int = 8,
+    min_rare_frequency: int = 20,
+    max_fragments: int = 512,
+    min_heavy_atoms: int = 3,
+    max_heavy_atoms: int = 20,
+    max_dummy_atoms: int = 3,
 ) -> pd.DataFrame:
     """Build an action vocabulary from BRICS fragments observed in the development set.
 
@@ -185,7 +185,7 @@ def tao_thu_vien_fragment(
     only when sufficiently frequent to avoid reproducing the rare-token amplification
     caused by exploration in the earlier SELFIES implementation.
     """
-    dem: Counter[str] = Counter()
+    count: Counter[str] = Counter()
     for smi in smiles:
         mol = Chem.MolFromSmiles(str(smi))
         if mol is None:
@@ -193,7 +193,7 @@ def tao_thu_vien_fragment(
         try:
             frags = BRICS.BRICSDecompose(
                 mol,
-                minFragmentSize=heavy_toi_thieu,
+                minFragmentSize=min_heavy_atoms,
                 keepNonLeafNodes=False,
                 returnMols=False,
             )
@@ -203,23 +203,23 @@ def tao_thu_vien_fragment(
         # Sort so Counter insertion order does not depend on Python's hash seed.
         # This is critical because fragment_id is the checkpoint action ID.
         for frag_smi in sorted(set(frags)):
-            dem[str(frag_smi)] += 1
+            count[str(frag_smi)] += 1
 
     rows = []
-    for frag_smi, freq in dem.items():
-        if freq < tan_suat_toi_thieu:
+    for frag_smi, freq in count.items():
+        if freq < min_frequency:
             continue
         mol = Chem.MolFromSmiles(frag_smi)
-        if mol is None or co_nguyen_to_khong_phu_hop(mol):
+        if mol is None or has_disallowed_atoms(mol):
             continue
-        labels = lay_nhan_dummy(mol)
-        if not labels or len(labels) > dummy_toi_da:
+        labels = get_dummy_labels(mol)
+        if not labels or len(labels) > max_dummy_atoms:
             continue
-        heavy = so_heavy_that(mol)
-        if not (heavy_toi_thieu <= heavy <= heavy_toi_da):
+        heavy = count_real_heavy_atoms(mol)
+        if not (min_heavy_atoms <= heavy <= max_heavy_atoms):
             continue
         real_atomic_nums = {a.GetAtomicNum() for a in mol.GetAtoms() if a.GetAtomicNum() > 0}
-        if real_atomic_nums & NGUYEN_TO_HIEM_CAN_TAN_SUAT_CAO and freq < tan_suat_hiem_toi_thieu:
+        if real_atomic_nums & RARE_ATOMIC_NUMBERS and freq < min_rare_frequency:
             continue
         rows.append(
             {
@@ -236,21 +236,21 @@ def tao_thu_vien_fragment(
             }
         )
 
-    bang = pd.DataFrame(rows)
-    if bang.empty:
+    frame = pd.DataFrame(rows)
+    if frame.empty:
         raise ValueError("No BRICS fragment vocabulary remained after curation.")
-    bang = (
-        bang.sort_values(
+    frame = (
+        frame.sort_values(
             ["frequency", "has_aromatic_ring", "heavy_atoms", "fragment_smiles"],
             ascending=[False, False, False, True],
             kind="mergesort",
         )
         .drop_duplicates("fragment_smiles")
-        .head(int(so_fragment_toi_da))
+        .head(int(max_fragments))
         .reset_index(drop=True)
     )
-    bang.insert(0, "fragment_id", np.arange(len(bang), dtype=int))
-    return bang
+    frame.insert(0, "fragment_id", np.arange(len(frame), dtype=int))
+    return frame
 
 
 @dataclass
@@ -276,22 +276,22 @@ class FragmentGFNEnv(DiscreteEnv):
 
     def __init__(
         self,
-        bang_fragment: pd.DataFrame,
-        goi_bace1: dict,
-        goi_ache: dict,
+        fragment_table: pd.DataFrame,
+        bundle_bace1: dict,
+        bundle_ache: dict,
         max_fragments: int = 6,
         min_fragments: int = 2,
         max_heavy_atoms: int = 50,
         min_terminal_heavy_atoms: int = 12,
         max_fragment_repeat: int = 2,
-        chi_khoi_dau_bang_fragment_vong: bool = True,
+        start_with_ring_fragment: bool = True,
         reward_beta: float = 1.0,
         device: str | torch.device = "cpu",
         debug: bool = False,
     ) -> None:
-        self.bang_fragment = bang_fragment.reset_index(drop=True).copy()
+        self.fragment_table = fragment_table.reset_index(drop=True).copy()
         self.fragments: list[FragmentRecord] = []
-        for _, r in self.bang_fragment.iterrows():
+        for _, r in self.fragment_table.iterrows():
             mol = Chem.MolFromSmiles(r["fragment_smiles"])
             if mol is None:
                 raise ValueError(f"Invalid fragment: {r['fragment_smiles']}")
@@ -313,12 +313,12 @@ class FragmentGFNEnv(DiscreteEnv):
         self.min_terminal_heavy_atoms = int(min_terminal_heavy_atoms)
         self.max_fragment_repeat = int(max_fragment_repeat)
         self.reward_beta = float(reward_beta)
-        self.goi_bace1 = goi_bace1
-        self.goi_ache = goi_ache
+        self.bundle_bace1 = bundle_bace1
+        self.bundle_ache = bundle_ache
         self._mol_cache: dict[tuple[int, ...], Chem.Mol | None] = {(): None}
         self._smiles_cache: dict[tuple[int, ...], str | None] = {}
 
-        if chi_khoi_dau_bang_fragment_vong:
+        if start_with_ring_fragment:
             starter = [i for i, f in enumerate(self.fragments) if f.has_ring]
             if not starter:
                 starter = list(range(self.vocab_size))
@@ -373,7 +373,7 @@ class FragmentGFNEnv(DiscreteEnv):
             if current is None:
                 self._mol_cache[seq] = None
                 return None
-            mol = ghep_brics_mot_buoc(current, self.fragments[seq[-1]].mol)
+            mol = attach_brics_fragment(current, self.fragments[seq[-1]].mol)
         self._mol_cache[seq] = Chem.Mol(mol) if mol is not None else None
         return Chem.Mol(mol) if mol is not None else None
 
@@ -384,11 +384,11 @@ class FragmentGFNEnv(DiscreteEnv):
         if mol is None:
             self._smiles_cache[seq] = None
             return None
-        closed = dong_dummy_bang_hydrogen(mol)
+        closed = pair_dummies_with_hydrogen(mol)
         if closed is None:
             self._smiles_cache[seq] = None
             return None
-        smi = chuan_hoa_smiles(Chem.MolToSmiles(closed, canonical=True, isomericSmiles=True))
+        smi = canonicalize_smiles(Chem.MolToSmiles(closed, canonical=True, isomericSmiles=True))
         self._smiles_cache[seq] = smi
         return smi
 
@@ -396,8 +396,8 @@ class FragmentGFNEnv(DiscreteEnv):
         flat = states.tensor.reshape(-1, self.max_fragments)
         return [self.seq_to_smiles(self._seq_from_row(row)) for row in flat]
 
-    def _co_the_ghep(self, nhan_hien_tai: tuple[int, ...], nhan_fragment: tuple[int, ...]) -> bool:
-        return any((a, b) in CAP_TUONG_THICH_BRICS for a in nhan_hien_tai for b in nhan_fragment)
+    def _can_attach(self, current_labels: tuple[int, ...], fragment_labels: tuple[int, ...]) -> bool:
+        return any((a, b) in BRICS_COMPATIBLE_PAIRS for a in current_labels for b in fragment_labels)
 
     def _forward_masks(self, tensor: torch.Tensor) -> torch.Tensor:
         flat = tensor.reshape(-1, self.max_fragments)
@@ -414,15 +414,15 @@ class FragmentGFNEnv(DiscreteEnv):
             mol = self._mol_from_seq(seq)
             if mol is None:
                 continue
-            heavy_now = so_heavy_that(mol)
-            labels_now = lay_nhan_dummy(mol)
+            heavy_now = count_real_heavy_atoms(mol)
+            labels_now = get_dummy_labels(mol)
 
             # Enable exit only after the structure reaches the minimum size.
             if n >= self.min_fragments:
                 smi = self.seq_to_smiles(seq)
                 if smi is not None:
                     m = Chem.MolFromSmiles(smi)
-                    if m is not None and so_heavy_that(m) >= self.min_terminal_heavy_atoms:
+                    if m is not None and count_real_heavy_atoms(m) >= self.min_terminal_heavy_atoms:
                         masks[i, -1] = True
 
             if n >= self.max_fragments or not labels_now:
@@ -431,13 +431,13 @@ class FragmentGFNEnv(DiscreteEnv):
                     masks[i, -1] = True
                 continue
 
-            dem = Counter(seq)
+            count = Counter(seq)
             for a, frag in enumerate(self.fragments):
-                if dem[a] >= self.max_fragment_repeat:
+                if count[a] >= self.max_fragment_repeat:
                     continue
                 if heavy_now + frag.heavy_atoms > self.max_heavy_atoms:
                     continue
-                if self._co_the_ghep(labels_now, frag.labels):
+                if self._can_attach(labels_now, frag.labels):
                     masks[i, a] = True
 
             # Avoid all-false rows that would break the sampler. A valid state may
@@ -485,8 +485,8 @@ class FragmentGFNEnv(DiscreteEnv):
         rewards = np.full(len(smiles), 1e-8, dtype=np.float32)
         if valid_idx:
             valid_smiles = [str(smiles[i]) for i in valid_idx]
-            p_b = du_doan_xac_suat_goi_mo_hinh(self.goi_bace1, valid_smiles)
-            p_a = du_doan_xac_suat_goi_mo_hinh(self.goi_ache, valid_smiles)
+            p_b = predict_model_proba(self.bundle_bace1, valid_smiles)
+            p_a = predict_model_proba(self.bundle_ache, valid_smiles)
             dual = np.sqrt(np.clip(p_b, 1e-8, 1.0) * np.clip(p_a, 1e-8, 1.0))
             dual = np.power(dual, self.reward_beta)
             rewards[np.asarray(valid_idx)] = np.maximum(dual, 1e-8)
@@ -581,42 +581,42 @@ class FragmentPolicyNet(nn.Module):
         return logits.reshape(*batch_shape, logits.shape[-1])
 
 
-def tao_torchgfn(
-    bang_fragment: pd.DataFrame,
-    goi_bace1: dict,
-    goi_ache: dict,
+def build_torchgfn(
+    fragment_table: pd.DataFrame,
+    bundle_bace1: dict,
+    bundle_ache: dict,
     device: str | torch.device,
     max_fragments: int = 6,
     min_fragments: int = 2,
     max_heavy_atoms: int = 50,
     min_terminal_heavy_atoms: int = 12,
     max_fragment_repeat: int = 2,
-    chi_khoi_dau_bang_fragment_vong: bool = True,
+    start_with_ring_fragment: bool = True,
     reward_beta: float = 1.0,
     embedding_dim: int = 128,
     hidden_dim: int = 256,
     n_layers: int = 2,
 ):
     """Initialize the environment, PF estimator, and torchgfn TBGFlowNet."""
-    kiem_tra_goi_mo_hinh_phan_lop(goi_bace1, "BACE1")
-    kiem_tra_goi_mo_hinh_phan_lop(goi_ache, "ACHE")
+    validate_classifier_bundle(bundle_bace1, "BACE1")
+    validate_classifier_bundle(bundle_ache, "ACHE")
     env = FragmentGFNEnv(
-        bang_fragment=bang_fragment,
-        goi_bace1=goi_bace1,
-        goi_ache=goi_ache,
+        fragment_table=fragment_table,
+        bundle_bace1=bundle_bace1,
+        bundle_ache=bundle_ache,
         max_fragments=max_fragments,
         min_fragments=min_fragments,
         max_heavy_atoms=max_heavy_atoms,
         min_terminal_heavy_atoms=min_terminal_heavy_atoms,
         max_fragment_repeat=max_fragment_repeat,
-        chi_khoi_dau_bang_fragment_vong=chi_khoi_dau_bang_fragment_vong,
+        start_with_ring_fragment=start_with_ring_fragment,
         reward_beta=reward_beta,
         device=device,
     )
     module_pf = FragmentPolicyNet(
         max_fragments=max_fragments,
         vocab_size=env.vocab_size,
-        frequencies=bang_fragment["frequency"].to_numpy(dtype=float),
+        frequencies=fragment_table["frequency"].to_numpy(dtype=float),
         embedding_dim=embedding_dim,
         hidden_dim=hidden_dim,
         n_layers=n_layers,
@@ -632,22 +632,22 @@ def tao_torchgfn(
     return env, gflownet
 
 
-def cham_diem_smiles(
+def score_smiles(
     smiles: list[str],
-    goi_bace1: dict,
-    goi_ache: dict,
+    bundle_bace1: dict,
+    bundle_ache: dict,
 ) -> pd.DataFrame:
     """Score QSAR and audit properties; QED and other properties do not enter the reward."""
-    smiles_chuan = [chuan_hoa_smiles(s) for s in smiles]
+    smiles_canonical = [canonicalize_smiles(s) for s in smiles]
     rows = []
-    valid = [s for s in smiles_chuan if s is not None]
+    valid = [s for s in smiles_canonical if s is not None]
     if not valid:
         return pd.DataFrame()
-    p_b = du_doan_xac_suat_goi_mo_hinh(goi_bace1, valid)
-    p_a = du_doan_xac_suat_goi_mo_hinh(goi_ache, valid)
+    p_b = predict_model_proba(bundle_bace1, valid)
+    p_a = predict_model_proba(bundle_ache, valid)
     for smi, pb, pa in zip(valid, p_b, p_a):
-        props = tinh_thuoc_tinh(smi) or {}
-        atoms = dem_nguyen_to(smi)
+        props = calculate_properties(smi) or {}
+        atoms = count_elements(smi)
         rows.append(
             {
                 "SMILES": smi,

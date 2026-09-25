@@ -24,46 +24,46 @@ from sklearn.metrics import (
 from sklearn.model_selection import StratifiedGroupKFold
 from xgboost import XGBClassifier
 
-from .hoa_tin_hoc import lay_scaffold, tao_ecfp
+from .chemistry import get_scaffold, make_ecfp
 
 
 @dataclass
-class KetQuaCV:
+class CVResult:
     """Store per-fold metrics and the best number of trees."""
 
-    chi_so: pd.DataFrame
-    so_cay_tot_nhat: list[int]
+    metrics: pd.DataFrame
+    best_tree_count: list[int]
 
 
-def tao_nhan_phan_lop(pic50: np.ndarray | pd.Series, nguong: float = 6.0) -> np.ndarray:
+def make_activity_labels(pic50: np.ndarray | pd.Series, threshold: float = 6.0) -> np.ndarray:
     """Set active = 1 when pIC50 meets the threshold; 6.0 corresponds to IC50 <= 1 µM."""
-    return (np.asarray(pic50, dtype=float) >= float(nguong)).astype(np.int8)
+    return (np.asarray(pic50, dtype=float) >= float(threshold)).astype(np.int8)
 
 
-def tinh_chi_so(y_that: np.ndarray, p_active: np.ndarray, nguong: float = 0.5) -> dict[str, float]:
+def calculate_metrics(y_true: np.ndarray, p_active: np.ndarray, threshold: float = 0.5) -> dict[str, float]:
     """Calculate classification and probabilistic-quality metrics."""
-    y_that = np.asarray(y_that, dtype=int)
+    y_true = np.asarray(y_true, dtype=int)
     p_active = np.clip(np.asarray(p_active, dtype=float), 1e-7, 1 - 1e-7)
-    y_du_doan = (p_active >= nguong).astype(int)
-    tn, fp, fn, tp = confusion_matrix(y_that, y_du_doan, labels=[0, 1]).ravel()
+    y_data_predict = (p_active >= threshold).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_true, y_data_predict, labels=[0, 1]).ravel()
     sensitivity = tp / max(tp + fn, 1)
     specificity = tn / max(tn + fp, 1)
     return {
-        "AUROC": float(roc_auc_score(y_that, p_active)),
-        "AUPRC": float(average_precision_score(y_that, p_active)),
-        "LogLoss": float(log_loss(y_that, p_active, labels=[0, 1])),
-        "Brier": float(brier_score_loss(y_that, p_active)),
-        "Accuracy": float(accuracy_score(y_that, y_du_doan)),
-        "BalancedAccuracy": float(balanced_accuracy_score(y_that, y_du_doan)),
-        "MCC": float(matthews_corrcoef(y_that, y_du_doan)),
-        "F1": float(f1_score(y_that, y_du_doan, zero_division=0)),
-        "Precision": float(precision_score(y_that, y_du_doan, zero_division=0)),
+        "AUROC": float(roc_auc_score(y_true, p_active)),
+        "AUPRC": float(average_precision_score(y_true, p_active)),
+        "LogLoss": float(log_loss(y_true, p_active, labels=[0, 1])),
+        "Brier": float(brier_score_loss(y_true, p_active)),
+        "Accuracy": float(accuracy_score(y_true, y_data_predict)),
+        "BalancedAccuracy": float(balanced_accuracy_score(y_true, y_data_predict)),
+        "MCC": float(matthews_corrcoef(y_true, y_data_predict)),
+        "F1": float(f1_score(y_true, y_data_predict, zero_division=0)),
+        "Precision": float(precision_score(y_true, y_data_predict, zero_division=0)),
         "Sensitivity": float(sensitivity),
         "Specificity": float(specificity),
     }
 
 
-def lay_sieu_tham_so(trial: optuna.Trial) -> dict:
+def get_hyperparameters(trial: optuna.Trial) -> dict:
     """Define a search space covering the fingerprint, feature count, and XGBoost."""
     return {
         "radius": trial.suggest_categorical("radius", [2, 3]),
@@ -81,14 +81,14 @@ def lay_sieu_tham_so(trial: optuna.Trial) -> dict:
     }
 
 
-def tao_xgboost(
-    tham_so: dict,
+def build_xgboost(
+    parameter_count: dict,
     seed: int,
     early_stopping_rounds: int | None = None,
 ) -> XGBClassifier:
     """Initialize XGBClassifier without class weights to keep probabilities interpretable."""
-    bo_qua = {"radius", "n_bits", "n_features"}
-    p = {k: v for k, v in tham_so.items() if k not in bo_qua}
+    excluded_params = {"radius", "n_bits", "n_features"}
+    p = {k: v for k, v in parameter_count.items() if k not in excluded_params}
     return XGBClassifier(
         objective="binary:logistic",
         tree_method="hist",
@@ -100,24 +100,24 @@ def tao_xgboost(
     )
 
 
-def xep_hang_feature_mi(x_train: np.ndarray, y_train: np.ndarray, seed: int) -> np.ndarray:
+def rank_features_by_mi(x_train: np.ndarray, y_train: np.ndarray, seed: int) -> np.ndarray:
     """Rank ECFP bits by mutual information using only the training portion of a fold."""
-    diem = mutual_info_classif(
+    score = mutual_info_classif(
         x_train,
         y_train,
         discrete_features=True,
         random_state=seed,
     )
-    return np.argsort(-np.asarray(diem, dtype=float))
+    return np.argsort(-np.asarray(score, dtype=float))
 
 
-def chon_feature_tu_xep_hang(xep_hang: np.ndarray, n_features: int, n_bits: int) -> np.ndarray:
+def select_ranked_features(ranking: np.ndarray, n_features: int, n_bits: int) -> np.ndarray:
     """Select the top-k bits, capped automatically when the fingerprint has only 1,024 bits."""
-    k = min(int(n_features), int(n_bits), len(xep_hang))
-    return np.asarray(xep_hang[:k], dtype=int)
+    k = min(int(n_features), int(n_bits), len(ranking))
+    return np.asarray(ranking[:k], dtype=int)
 
 
-def tao_objective(
+def make_objective(
     smiles_train: pd.Series,
     y_train: np.ndarray,
     seed: int = 42,
@@ -125,37 +125,37 @@ def tao_objective(
     """Five-fold scaffold-CV objective that minimizes mean log loss.
 
     Fingerprints and feature rankings are cached by configuration/fold so that 100
-    trials remain practical in Colab. Feature selection is always fitted only on
+    trials remain practical in a local environment. Feature selection is always fitted only on
     the training fold.
     """
     smiles_train = pd.Series(smiles_train).reset_index(drop=True)
     y_train = np.asarray(y_train, dtype=int)
-    groups = np.asarray([lay_scaffold(s) for s in smiles_train], dtype=object)
+    groups = np.asarray([get_scaffold(s) for s in smiles_train], dtype=object)
     cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
     fold_indices = list(cv.split(np.zeros(len(y_train)), y_train, groups))
 
-    bo_nho_fp: dict[tuple[int, int], np.ndarray] = {}
-    bo_nho_xep_hang: dict[tuple[int, int, int], np.ndarray] = {}
+    fingerprint_cache: dict[tuple[int, int], np.ndarray] = {}
+    ranking_cache: dict[tuple[int, int, int], np.ndarray] = {}
 
     def objective(trial: optuna.Trial) -> float:
-        tham_so = lay_sieu_tham_so(trial)
-        khoa_fp = (int(tham_so["radius"]), int(tham_so["n_bits"]))
-        if khoa_fp not in bo_nho_fp:
-            bo_nho_fp[khoa_fp] = tao_ecfp(smiles_train, *khoa_fp)
-        x = bo_nho_fp[khoa_fp]
+        parameter_count = get_hyperparameters(trial)
+        key_fp = (int(parameter_count["radius"]), int(parameter_count["n_bits"]))
+        if key_fp not in fingerprint_cache:
+            fingerprint_cache[key_fp] = make_ecfp(smiles_train, *key_fp)
+        x = fingerprint_cache[key_fp]
 
         metrics = []
         best_iterations = []
         for fold, (idx_fit, idx_val) in enumerate(fold_indices, start=1):
-            khoa_rank = (*khoa_fp, fold)
-            if khoa_rank not in bo_nho_xep_hang:
-                bo_nho_xep_hang[khoa_rank] = xep_hang_feature_mi(
+            key_rank = (*key_fp, fold)
+            if key_rank not in ranking_cache:
+                ranking_cache[key_rank] = rank_features_by_mi(
                     x[idx_fit], y_train[idx_fit], seed + fold
                 )
-            selected = chon_feature_tu_xep_hang(
-                bo_nho_xep_hang[khoa_rank], tham_so["n_features"], tham_so["n_bits"]
+            selected = select_ranked_features(
+                ranking_cache[key_rank], parameter_count["n_features"], parameter_count["n_bits"]
             )
-            model = tao_xgboost(tham_so, seed + fold, early_stopping_rounds=80)
+            model = build_xgboost(parameter_count, seed + fold, early_stopping_rounds=80)
             model.fit(
                 x[idx_fit][:, selected],
                 y_train[idx_fit],
@@ -163,40 +163,40 @@ def tao_objective(
                 verbose=False,
             )
             p = model.predict_proba(x[idx_val][:, selected])[:, 1]
-            metrics.append(tinh_chi_so(y_train[idx_val], p))
-            best_iterations.append(int(getattr(model, "best_iteration", tham_so["n_estimators"] - 1)) + 1)
+            metrics.append(calculate_metrics(y_train[idx_val], p))
+            best_iterations.append(int(getattr(model, "best_iteration", parameter_count["n_estimators"] - 1)) + 1)
 
-        bang = pd.DataFrame(metrics)
-        for cot in ["AUROC", "AUPRC", "LogLoss", "Brier", "MCC", "BalancedAccuracy"]:
-            trial.set_user_attr(f"{cot}_mean", float(bang[cot].mean()))
-            trial.set_user_attr(f"{cot}_sd", float(bang[cot].std(ddof=1)))
+        frame = pd.DataFrame(metrics)
+        for column in ["AUROC", "AUPRC", "LogLoss", "Brier", "MCC", "BalancedAccuracy"]:
+            trial.set_user_attr(f"{column}_mean", float(frame[column].mean()))
+            trial.set_user_attr(f"{column}_sd", float(frame[column].std(ddof=1)))
         trial.set_user_attr("best_iterations", best_iterations)
-        return float(bang["LogLoss"].mean())
+        return float(frame["LogLoss"].mean())
 
     return objective
 
 
-def danh_gia_cv(
+def evaluate_cv(
     smiles_train: pd.Series,
     y_train: np.ndarray,
-    tham_so: dict,
+    parameter_count: dict,
     seed: int = 42,
-) -> KetQuaCV:
+) -> CVResult:
     """Re-evaluate the best configuration on the same five scaffold folds and report mean ± SD."""
     smiles_train = pd.Series(smiles_train).reset_index(drop=True)
     y_train = np.asarray(y_train, dtype=int)
-    x = tao_ecfp(smiles_train, int(tham_so["radius"]), int(tham_so["n_bits"]))
-    groups = np.asarray([lay_scaffold(s) for s in smiles_train], dtype=object)
+    x = make_ecfp(smiles_train, int(parameter_count["radius"]), int(parameter_count["n_bits"]))
+    groups = np.asarray([get_scaffold(s) for s in smiles_train], dtype=object)
     cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
 
     rows = []
     best_iterations = []
     for fold, (idx_fit, idx_val) in enumerate(cv.split(x, y_train, groups), start=1):
-        ranking = xep_hang_feature_mi(x[idx_fit], y_train[idx_fit], seed + fold)
-        selected = chon_feature_tu_xep_hang(
-            ranking, tham_so["n_features"], tham_so["n_bits"]
+        ranking = rank_features_by_mi(x[idx_fit], y_train[idx_fit], seed + fold)
+        selected = select_ranked_features(
+            ranking, parameter_count["n_features"], parameter_count["n_bits"]
         )
-        model = tao_xgboost(tham_so, seed + fold, early_stopping_rounds=80)
+        model = build_xgboost(parameter_count, seed + fold, early_stopping_rounds=80)
         model.fit(
             x[idx_fit][:, selected],
             y_train[idx_fit],
@@ -204,19 +204,19 @@ def danh_gia_cv(
             verbose=False,
         )
         p = model.predict_proba(x[idx_val][:, selected])[:, 1]
-        rows.append({"fold": fold, "n_train": len(idx_fit), "n_valid": len(idx_val), **tinh_chi_so(y_train[idx_val], p)})
-        best_iterations.append(int(getattr(model, "best_iteration", tham_so["n_estimators"] - 1)) + 1)
+        rows.append({"fold": fold, "n_train": len(idx_fit), "n_valid": len(idx_val), **calculate_metrics(y_train[idx_val], p)})
+        best_iterations.append(int(getattr(model, "best_iteration", parameter_count["n_estimators"] - 1)) + 1)
 
-    return KetQuaCV(pd.DataFrame(rows), best_iterations)
+    return CVResult(pd.DataFrame(rows), best_iterations)
 
 
-def tom_tat_cv(chi_so_cv: pd.DataFrame) -> pd.DataFrame:
+def summarize_cv(metric_count_cv: pd.DataFrame) -> pd.DataFrame:
     """Summarize five-fold metrics as mean and standard deviation."""
-    cac_cot = [c for c in chi_so_cv.columns if c not in {"fold", "n_train", "n_valid"}]
-    return pd.DataFrame({"mean": chi_so_cv[cac_cot].mean(), "sd": chi_so_cv[cac_cot].std(ddof=1)})
+    all_column = [c for c in metric_count_cv.columns if c not in {"fold", "n_train", "n_valid"}]
+    return pd.DataFrame({"mean": metric_count_cv[all_column].mean(), "sd": metric_count_cv[all_column].std(ddof=1)})
 
 
-def fit_feature_selector_cuoi(
+def fit_final_feature_selector(
     smiles_train: pd.Series,
     y_train: np.ndarray,
     radius: int,
@@ -225,52 +225,52 @@ def fit_feature_selector_cuoi(
     seed: int = 42,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Fit feature selection on the full 80% development set after locking the configuration."""
-    x = tao_ecfp(smiles_train, radius, n_bits)
-    ranking = xep_hang_feature_mi(x, np.asarray(y_train, dtype=int), seed)
-    selected = chon_feature_tu_xep_hang(ranking, n_features, n_bits)
+    x = make_ecfp(smiles_train, radius, n_bits)
+    ranking = rank_features_by_mi(x, np.asarray(y_train, dtype=int), seed)
+    selected = select_ranked_features(ranking, n_features, n_bits)
     return x, selected
 
 
-def du_doan_xac_suat_goi_mo_hinh(
-    goi_mo_hinh: dict,
+def predict_model_proba(
+    model_bundle: dict,
     smiles: list[str] | pd.Series,
 ) -> np.ndarray:
     """Predict active-class probabilities with a saved QSAR package."""
-    kiem_tra_goi_mo_hinh_phan_lop(goi_mo_hinh)
-    x = tao_ecfp(smiles, int(goi_mo_hinh["radius"]), int(goi_mo_hinh["n_bits"]))
-    selected = np.asarray(goi_mo_hinh["selected_bits"], dtype=int)
-    return goi_mo_hinh["model"].predict_proba(x[:, selected])[:, 1]
+    validate_classifier_bundle(model_bundle)
+    x = make_ecfp(smiles, int(model_bundle["radius"]), int(model_bundle["n_bits"]))
+    selected = np.asarray(model_bundle["selected_bits"], dtype=int)
+    return model_bundle["model"].predict_proba(x[:, selected])[:, 1]
 
 
-def kiem_tra_goi_mo_hinh_phan_lop(goi_mo_hinh: dict, target: str | None = None) -> None:
+def validate_classifier_bundle(model_bundle: dict, target: str | None = None) -> None:
     """Reject legacy or regression QSAR checkpoints before running the GFlowNet."""
-    if not isinstance(goi_mo_hinh, dict):
-        raise TypeError("The QSAR package must be a dictionary created by the current notebook 01.")
-    bat_buoc = {"model", "radius", "n_bits", "selected_bits", "task", "target"}
-    thieu = sorted(bat_buoc - set(goi_mo_hinh))
-    if thieu:
+    if not isinstance(model_bundle, dict):
+        raise TypeError("The QSAR package must be a dictionary created by the current script 01_train_qsar.py.")
+    start_step = {"model", "radius", "n_bits", "selected_bits", "task", "target"}
+    missing = sorted(start_step - set(model_bundle))
+    if missing:
         raise ValueError(
             "The QSAR checkpoint is outdated or incomplete; missing fields: "
-            + ", ".join(thieu)
-            + ". Rerun 01_qsar_xgboost_optuna.ipynb before notebook 02."
+            + ", ".join(missing)
+            + ". Rerun scripts/01_train_qsar.py before script 02_train_fragment_gflownet.py."
         )
-    if goi_mo_hinh.get("task") != "classification":
+    if model_bundle.get("task") != "classification":
         raise ValueError(
-            "The QSAR checkpoint is not a classifier. Rerun notebook 01 to "
+            "The QSAR checkpoint is not a classifier. Rerun script 01_train_qsar.py to "
             "replace the legacy regression model."
         )
-    if target is not None and str(goi_mo_hinh.get("target")) != str(target):
+    if target is not None and str(model_bundle.get("target")) != str(target):
         raise ValueError(
-            f"Incorrect target in checkpoint: expected {target}, received {goi_mo_hinh.get('target')}."
+            f"Incorrect target in checkpoint: expected {target}, received {model_bundle.get('target')}."
         )
-    if not hasattr(goi_mo_hinh["model"], "predict_proba"):
+    if not hasattr(model_bundle["model"], "predict_proba"):
         raise TypeError("The QSAR model has no predict_proba method; XGBClassifier is required.")
-    selected = np.asarray(goi_mo_hinh["selected_bits"], dtype=int)
+    selected = np.asarray(model_bundle["selected_bits"], dtype=int)
     if selected.ndim != 1 or len(selected) == 0:
         raise ValueError("selected_bits in the QSAR checkpoint is empty or has an invalid format.")
-    if selected.min() < 0 or selected.max() >= int(goi_mo_hinh["n_bits"]):
+    if selected.min() < 0 or selected.max() >= int(model_bundle["n_bits"]):
         raise ValueError("selected_bits contains indices outside the fingerprint range.")
 
 
-# Alias retained so legacy notebooks do not fail on import; the return value is now the active probability.
-du_doan_goi_mo_hinh = du_doan_xac_suat_goi_mo_hinh
+# Alias retained so legacy imports remain usable; the return value is now the active probability.
+predict_model_bundle = predict_model_proba
