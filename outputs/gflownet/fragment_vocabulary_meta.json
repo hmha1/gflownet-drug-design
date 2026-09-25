@@ -1,0 +1,14 @@
+{
+  "development_hash": "5213af2f662588024f2b24532f5e3ae81b8cfe11c81b0a2ae0153a46c7f13ca9",
+  "n_molecules": 5871,
+  "n_fragments": 512,
+  "vocabulary_hash": "ed589ea1620ac5c354d90b83452762554838afccf789ef9b9a6d101ea27cf6c2",
+  "vocabulary_config": {
+    "min_frequency": 8,
+    "min_rare_frequency": 20,
+    "max_fragments": 512,
+    "min_heavy_atoms": 3,
+    "max_heavy_atoms": 20,
+    "max_dummy_atoms": 3
+  }
+}

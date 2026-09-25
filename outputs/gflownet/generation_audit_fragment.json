@@ -1,0 +1,9 @@
+{
+  "raw_trajectories": 20000,
+  "valid_terminal": 19957,
+  "unique_canonical": 19957,
+  "valid_fraction": 0.99785,
+  "unique_fraction_of_valid": 1.0,
+  "novel_fraction": 1.0,
+  "internal_diversity_ecfp4": 0.8629451077959769
+}
