@@ -207,13 +207,13 @@ for i, row in result.iterrows():
             }
         )
     except Exception as exc:
-        failed_conformers.append({"ligand_id": ligand_id, "SMILES": row["canonical_SMILES"], "ly_do": str(exc)})
+        failed_conformers.append({"ligand_id": ligand_id, "SMILES": row["canonical_SMILES"], "reason": str(exc)})
 
     if (i + 1) % 100 == 0 or (i + 1) == len(result):
         print(f"Processed 3D structures: {i + 1:,}/{len(result):,}")
 
 pd.DataFrame(successful_ligands).to_csv(PACKAGE_DIR / "ligand_manifest.csv", index=False, encoding="utf-8-sig")
-pd.DataFrame(failed_conformers, columns=["ligand_id", "SMILES", "ly_do"]).to_csv(
+pd.DataFrame(failed_conformers, columns=["ligand_id", "SMILES", "reason"]).to_csv(
     PACKAGE_DIR / "conformer_failures.csv", index=False, encoding="utf-8-sig"
 )
 
