@@ -88,9 +88,9 @@ def get_scaffold(smiles: str) -> str:
     """Return the Bemis–Murcko scaffold; assign each acyclic structure to its own group."""
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
-        return "KHONG_HOP_LE"
+        return "INVALID_SMILES"
     scaffold = MurckoScaffold.MurckoScaffoldSmiles(mol=mol, includeChirality=False)
-    return scaffold if scaffold else f"MACH_HO::{Chem.MolToSmiles(mol, canonical=True)}"
+    return scaffold if scaffold else f"ACYCLIC::{Chem.MolToSmiles(mol, canonical=True)}"
 
 
 def scaffold_split(
