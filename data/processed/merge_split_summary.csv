@@ -1,0 +1,3 @@
+﻿target,raw_records,unique_structures,development_n,holdout_n,development_fraction,active_fraction_all,active_fraction_dev,active_fraction_holdout,scaffolds_all,scaffolds_dev,scaffolds_holdout,scaffold_overlap
+BACE1,2920,2920,2340,580,0.8013698630136986,0.6472602739726028,0.6474358974358975,0.646551724137931,1165,932,233,0
+ACHE,4551,4551,3645,906,0.8009228740936059,0.4792353328938695,0.4792866941015089,0.47902869757174393,2001,1600,401,0
