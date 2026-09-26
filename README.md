@@ -2,7 +2,6 @@
 
 Local Python implementation of the QSAR-guided fragment GFlowNet workflow for proposing compounds against BACE1 and acetylcholinesterase (AChE). The repository contains the source tables, converted Python scripts, reusable modules, existing checkpoints, and selected analysis outputs. No Google Colab or Drive mount is needed.
 
-<!-- Add the paper's graphical abstract at assets/graphical_abstract.png. -->
 ![Graphical abstract](./assets/graphical_abstract.png)
 ## Project layout
 
@@ -11,6 +10,7 @@ Local Python implementation of the QSAR-guided fragment GFlowNet workflow for pr
 | `scripts/00_prepare_data.py` | Standardize source CSVs, merge duplicate structures, create scaffold holdouts. |
 | `scripts/01_train_qsar.py` | Optimize and fit separate BACE1/AChE XGBoost classifiers; save metrics and SHAP outputs. |
 | `scripts/02_train_fragment_gflownet.py` | Build a BRICS fragment vocabulary, train a trajectory balance GFlowNet, generate candidates. |
+| `scripts/generate_molecules.py` | Load the bundled checkpoint and sample a requested number of trajectories without retraining. |
 | `scripts/03_export_docking.py` | Filter candidates, generate 3D ligands, prepare a separate AutoDock Vina handoff. |
 | `scripts/04_pubchem_pubmed_similarity.py` | Optional PubChem/PubMed similarity and literature lookup. Requires network access. |
 | `scripts/plot_results.py` | Recreate analysis and publication figures from saved outputs. |
@@ -67,6 +67,16 @@ The split is molecule and scaffold based; `active = 1` for pIC50 ≥ 6. Each QSA
 
 The repository includes existing outputs and checkpoints for inspection. To reproduce them from raw data, run the commands in order. Script 02 validates the classifiers; if a bundled checkpoint belongs to an earlier model format, rerun script 01. Script 02 checks checkpoint and vocabulary signatures before resuming training.
 
+### Generate molecules from the trained model
+
+After installing the requirements, run this from the repository root; no training step is needed when the bundled artifacts are present:
+
+```bash
+python scripts/generate_molecules.py --trajectories 1000
+```
+
+`--trajectories` is the number of sampling attempts, **not** a guarantee of that many distinct molecules. The command reports valid and unique counts, ranks the unique structures by the lower of the two QSAR probabilities and their geometric mean, and writes `outputs/gflownet/generated_fragment_candidates_cli.csv` plus a `.json` sampling summary. Use `--output path/to/candidates.csv` to choose a different output, `--seed 42` for repeatable sampling, `--batch-size 128` to control memory, and `--device cpu` when CUDA is unavailable. To use a milestone instead of the final checkpoint, pass `--checkpoint models/checkpoints_fragment_gfn/gflownet_fragment_step_03000.pt`. Only load checkpoints and QSAR model files from a source you trust.
+
 ### Explain one molecule
 
 ```bash
@@ -91,7 +101,7 @@ Script 03 creates `outputs/docking/Docking_p070_HBD5_HBA10.zip` with filtered ca
 
 Input tables are `data/source/BACE1/*.csv` and `data/source/ACHE/*.csv`. They require `canonical_SMILES` and `pIC50`. Data preparation writes merged tables, development/test splits, and a summary under `data/processed/`. Training writes `models/qsar_{TARGET}.joblib`, `models/gflownet_fragment_torchgfn.pt`, checkpoints, and CSV/JSON diagnostics. Candidate structures are in `outputs/gflownet/generated_fragment_candidates.csv`. Publication plots go to `outputs/figures/` in PNG and PDF formats.
 
-To add the graphical abstract later, save it as `assets/graphical_abstract.png`. The image link near the top of this README will render automatically on GitHub. Keep any paper citation and licensing information up to date with the publication and source datasets.
+The graphical abstract is saved at `assets/graphical_abstract.png`. Keep any paper citation and licensing information up to date with the publication and source datasets.
 
 ## Troubleshooting
 
