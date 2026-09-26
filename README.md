@@ -3,7 +3,7 @@
 Local Python implementation of the QSAR-guided fragment GFlowNet workflow for proposing compounds against BACE1 and acetylcholinesterase (AChE). The repository contains the source tables, converted Python scripts, reusable modules, existing checkpoints, and selected analysis outputs. No Google Colab or Drive mount is needed.
 
 <!-- Add the paper's graphical abstract at assets/graphical_abstract.png. -->
-![Graphical abstract — add assets/graphical_abstract.png after publication](assets/graphical_abstract.png)
+!(assets/graphical_abstract.png)
 
 ## Project layout
 
