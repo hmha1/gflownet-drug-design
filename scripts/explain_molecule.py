@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -14,7 +15,7 @@ import shap
 from rdkit import Chem, DataStructs
 from rdkit.Chem import Draw, rdFingerprintGenerator
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(os.environ.get("GFN_PROJECT_ROOT", Path(__file__).resolve().parents[1])).resolve()
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.qsar import validate_classifier_bundle  # noqa: E402
