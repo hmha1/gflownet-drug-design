@@ -18,14 +18,14 @@ Local Python implementation of the QSAR-guided fragment GFlowNet workflow for pr
 | `src/` | Shared chemistry, model, GFlowNet, plotting, and path utilities. |
 | `data/source/`, `data/processed/` | Bundled raw input CSVs and existing scaffold split CSVs. |
 | `models/`, `outputs/` | Supplied models, checkpoints, generated candidates, and figures. |
-| `assets/` | Reserved location for the paper graphical abstract. |
+| `assets/` | Paper graphical abstract and related assets. |
 | `third_party/prepare_ligand.py` | Legacy Python 2 AutoDockTools helper; run only through MGLTools `pythonsh`. |
 
 The original notebook calculations are now ordinary `.py` files. Duplicate figure notebooks were consolidated into `plot_results.py`; interactive Colab widgets were replaced with command line arguments in `explain_molecule.py`.
 
 ## Requirements and setup
 
-Use **Python 3.11** on Windows, macOS, or Linux. A recent CPU with enough memory can run the workflow; a CUDA GPU speeds up GFlowNet training. Installing PyTorch may require a platform-specific wheel; see the official PyTorch installer if `pip install -r requirements.txt` cannot resolve your CUDA setup. Disk use increases during training and figure generation.
+Use **Python 3.11** on Windows, macOS, or Linux (generation was also smoke-tested with Python 3.12 on CPU). A recent CPU with enough memory can run the workflow; a CUDA GPU speeds up GFlowNet training. Installing PyTorch may require a platform-specific wheel; see the official PyTorch installer if `pip install -r requirements.txt` cannot resolve your CUDA setup. Disk use increases during training and figure generation.
 
 ```bash
 git clone https://github.com/hmha1/gflownet-drug-design.git
@@ -51,7 +51,9 @@ python -m pip install -r requirements.txt
 
 Run the commands below from the repository root. Paths resolve relative to each script, so the scripts also work when invoked from elsewhere. To use a different project root, set `GFN_PROJECT_ROOT` to its absolute path before running the training and plotting scripts.
 
-## Run the pipeline
+## Train a new pipeline on the source data
+
+Make a separate copy of the repository for a new experiment, or archive the bundled model and output artifacts before running these commands. In the repository as provided, script 02 intentionally stops when its newly prepared data do not match the existing checkpoint. To sample the bundled model immediately, use `generate_molecules.py` below.
 
 ```bash
 python scripts/00_prepare_data.py
@@ -65,7 +67,9 @@ The QSAR script runs **100 Optuna trials per target** and a scaffold cross-valid
 
 The split is molecule and scaffold based; `active = 1` for pIC50 ≥ 6. Each QSAR classifier is trained from its development split. The GFlowNet action vocabulary is derived from development molecules only and is scored by the two QSAR probabilities. The 20% scaffold holdout is reserved for evaluation.
 
-The repository includes existing outputs and checkpoints for inspection. To reproduce them from raw data, run the commands in order. Script 02 validates the classifiers; if a bundled checkpoint belongs to an earlier model format, rerun script 01. Script 02 checks checkpoint and vocabulary signatures before resuming training.
+The bundled SHAP sample indices also do not align with the committed development CSVs. `plot_results.py` verifies the fingerprint rows before drawing SHAP bit-frequency and representative-structure panels; it skips those panels when the rows cannot be matched. Regenerate QSAR/SHAP artifacts together with script 01 in a fresh experiment to draw them from a consistent dataset. Other figures use their saved inputs.
+
+The repository includes existing outputs and checkpoints for inspection. The numbered commands run the pipeline on the current source data, but a fresh run is **not guaranteed to reproduce the bundled checkpoint or reported results**. The bundled checkpoint records a development-set hash that does not match the committed scaffold-split CSVs. Running script 00 with a different RDKit version can also change canonical SMILES and the split hash. Script 02 stops before modifying its vocabulary or checkpoint if the development data do not match that checkpoint. For a deliberately new training run, archive the old GFlowNet checkpoint, milestone checkpoint directory, and fragment vocabulary first, then train on the new split and keep the new artifacts together. Rerunning script 01 replaces the bundled QSAR models and can change subsequent scores. Script 02 checks the classifier format and the checkpoint's data, vocabulary, and training settings before resuming. It accepts older vocabulary field names in the bundled step-3000 checkpoint when the values match.
 
 ### Generate molecules from the trained model
 
@@ -76,6 +80,8 @@ python scripts/generate_molecules.py --trajectories 1000
 ```
 
 `--trajectories` is the number of sampling attempts, **not** a guarantee of that many distinct molecules. The command reports valid and unique counts, ranks the unique structures by the lower of the two QSAR probabilities and their geometric mean, and writes `outputs/gflownet/generated_fragment_candidates_cli.csv` plus a `.json` sampling summary. Use `--output path/to/candidates.csv` to choose a different output, `--seed 42` for repeatable sampling, `--batch-size 128` to control memory, and `--device cpu` when CUDA is unavailable. To use a milestone instead of the final checkpoint, pass `--checkpoint models/checkpoints_fragment_gfn/gflownet_fragment_step_03000.pt`. Only load checkpoints and QSAR model files from a source you trust.
+
+The docking export script reads `outputs/gflownet/generated_fragment_candidates.csv` from the training pipeline; it does not automatically use the separate `generated_fragment_candidates_cli.csv`. The optional PubChem/PubMed script reads the docking export, not the raw sampling CSV.
 
 ### Explain one molecule
 
@@ -91,7 +97,7 @@ Use `--target BACE1` or `--target ACHE` to select one classifier. The script wri
 python scripts/04_pubchem_pubmed_similarity.py
 ```
 
-This step reads `outputs/docking/docking_candidates_p070_HBD5_HBA10.csv` and writes under `outputs/similarity_pubchem_pubmed/`. Set `NCBI_EMAIL` in the script before extensive literature requests; `TEST_MODE = True` limits a trial run to three compounds. Network availability and public API rate limits affect this optional step.
+This step reads `outputs/docking/docking_candidates_p070_HBD5_HBA10.csv` and writes under `outputs/similarity_pubchem_pubmed/`. It defaults to `TEST_MODE = False`, which processes the whole input. Set `TEST_MODE = True` to limit a trial run to three compounds, and set `NCBI_EMAIL` before extensive literature requests. Network availability and public API rate limits affect this optional step.
 
 ### Docking handoff
 
@@ -109,4 +115,4 @@ The graphical abstract is saved at `assets/graphical_abstract.png`. Keep any pap
 - **Classifier format error:** rerun script 01, then script 02, since older regression models lack `predict_proba` and `selected_bits`.
 - **CUDA out of memory:** run with CPU-only PyTorch or reduce `BATCH_SIZE` in script 02.
 - **Figure input missing:** generate the model diagnostics and candidate tables before `plot_results.py`.
-- **Dependency mismatch:** create a fresh environment and install the pinned versions in `requirements.txt`; the GFlowNet implementation targets `torchgfn==2.4.1` and NumPy 1.26.
+- **Dependency mismatch:** create a fresh environment and install the version constraints in `requirements.txt`; the GFlowNet implementation targets `torchgfn==2.4.1` and NumPy 1.26.
