@@ -19,7 +19,7 @@ from rdkit.Chem import rdFingerprintGenerator
 from tqdm.auto import trange
 
 from src.config import SEED, create_project_dirs
-from src.gflownet import score_smiles, set_torch_seed, build_fragment_vocabulary, build_torchgfn
+from src.gflownet import score_smiles, set_torch_seed, build_fragment_vocabulary, build_torchgfn, normalize_checkpoint_signature
 from src.qsar import validate_classifier_bundle
 
 directories = create_project_dirs()
@@ -48,6 +48,23 @@ all_known = set(split_b["canonical_SMILES"]) | set(split_a["canonical_SMILES"])
 dev_hash = hashlib.sha256("\n".join(dev_smiles).encode()).hexdigest()
 print(f"Development chemistry: {len(dev_smiles):,} unique molecules")
 print("Development hash:", dev_hash[:16])
+
+# Fail before writing a new vocabulary or replacing any checkpoint when the bundled
+# training data and the current prepared split do not match. A fresh experiment
+# requires moving the old checkpoint out of models/ first.
+checkpoint_path = directories["models"] / "gflownet_fragment_torchgfn.pt"
+if checkpoint_path.exists():
+    saved_checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    saved_hash = (saved_checkpoint.get("config_signature") or {}).get("development_hash")
+    del saved_checkpoint
+    if saved_hash != dev_hash:
+        raise RuntimeError(
+            "The prepared development split does not match the existing GFlowNet checkpoint. "
+            f"Current hash: {dev_hash}; checkpoint hash: {saved_hash}. "
+            "Use scripts/generate_molecules.py to sample the bundled model. "
+            "For a new training experiment, first archive the old checkpoint, "
+            "milestone checkpoints, and fragment vocabulary, then run this script again."
+        )
 
 # Save a bounded development-set audit before training so the plotting script can be
 # used without rerunning GFlowNet optimization or molecular generation.
@@ -175,7 +192,6 @@ optimizer = torch.optim.AdamW([
 
 checkpoint_dir = directories["models"] / "checkpoints_fragment_gfn"
 checkpoint_dir.mkdir(parents=True, exist_ok=True)
-checkpoint_path = directories["models"] / "gflownet_fragment_torchgfn.pt"
 history_csv_path = directories["gflownet"] / "fragment_training_history.csv"
 history_json_path = directories["gflownet"] / "fragment_training_history.json"
 
@@ -239,7 +255,7 @@ if RESUME_CHECKPOINT and checkpoint_path.exists():
     # map_location=device may move RNG ByteTensors to CUDA; therefore, during restoration,
     # always move RNG states back to CPU through rng_byte_tensor_cpu above.
     ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
-    saved_signature = ckpt.get("config_signature")
+    saved_signature = normalize_checkpoint_signature(ckpt.get("config_signature"))
     if saved_signature in (config_signature, legacy_signature):
         gflownet.load_state_dict(ckpt["model_state"])
         optimizer.load_state_dict(ckpt["optimizer_state"])
@@ -270,7 +286,11 @@ if RESUME_CHECKPOINT and checkpoint_path.exists():
         checkpoint_type = "legacy" if saved_signature == legacy_signature else "current"
         print(f"Resuming fragment GFlowNet from step {start_step} (checkpoint {checkpoint_type}).")
     else:
-        print("Checkpoint not resumed because it does not match the current data, vocabulary, or protocol.")
+        raise RuntimeError(
+            "The checkpoint does not match the current vocabulary or training settings. "
+            "Archive the checkpoint before intentionally training a new model; "
+            "refusing to overwrite it with a fresh run."
+        )
 
 # Smoke-test the torchgfn contract and TB gradients before running 3,000 updates.
 gflownet.train()
@@ -293,7 +313,7 @@ policy_grad_l1 = sum(
 optimizer.zero_grad(set_to_none=True)
 if not np.isfinite(float(smoke_loss.detach().cpu())) or policy_grad_l1 <= 0:
     raise RuntimeError("torchgfn smoke test failed: the TB loss or policy gradients are invalid.")
-print(f"Smoke test passed: TB loss={float(smoke_loss):.4f}; policy |grad|={policy_grad_l1:.4f}")
+print(f"Smoke test passed: TB loss={float(smoke_loss.detach()):.4f}; policy |grad|={policy_grad_l1:.4f}")
 
 gflownet.train()
 for step in trange(start_step, TRAIN_STEPS + 1):
