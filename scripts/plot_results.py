@@ -8,6 +8,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from decimal import Decimal, ROUND_HALF_UP
 import json
+import joblib
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -17,6 +18,7 @@ import seaborn as sns
 import shap
 
 from src.plotting import PAPER_COLORS, set_paper_plot_style, label_panels, save_figure
+from src.chemistry import make_ecfp
 from src.config import ACTIVE_PIC50_THRESHOLD, SEED, create_project_dirs
 
 paths = create_project_dirs()
@@ -453,6 +455,10 @@ TARGET_DISPLAY = {
 }
 
 
+class ShapDataAlignmentError(ValueError):
+    """Saved SHAP rows cannot be safely joined to the current development data."""
+
+
 def load_directional_shap_data(target: str, top_n: int = 5):
     """
     Connect the saved SHAP subset to the correct development-set rows.
@@ -527,14 +533,29 @@ def load_directional_shap_data(target: str, top_n: int = 5):
     ).reset_index(drop=True)
 
     if sample_indices.min() < 0 or sample_indices.max() >= len(development):
-        raise IndexError(
-            f"{target}: sample_indices are outside the development table."
+        raise ShapDataAlignmentError(
+            f"{target}: SHAP sample_indices are outside the current development table."
         )
 
     sampled_development = (
         development.iloc[sample_indices]
         .reset_index(drop=True)
     )
+
+    # Bounds alone do not prove row alignment when a data preparation run has
+    # changed the order or canonical SMILES of the development molecules.
+    model_bundle = joblib.load(paths["models"] / f"qsar_{target}.joblib")
+    if not np.array_equal(np.asarray(model_bundle["selected_bits"]), selected_bits):
+        raise ShapDataAlignmentError(f"{target}: selected bits differ from the saved model.")
+    expected_x = make_ecfp(
+        sampled_development["canonical_SMILES"].tolist(),
+        radius=int(model_bundle["radius"]),
+        n_bits=int(model_bundle["n_bits"]),
+    )[:, selected_bits]
+    if not np.array_equal(expected_x, x_values):
+        raise ShapDataAlignmentError(
+            f"{target}: SHAP fingerprint rows do not match the current development table."
+        )
 
     y_values = sampled_development["active"].to_numpy(dtype=int)
 
@@ -939,31 +960,20 @@ plot_shap_beeswarm_separate(
     panel_label="b",
 )
 
-# c–d: bit frequencies by experimental class
-plot_shap_bit_counts(
-    "BACE1",
-    top_n=5,
-    panel_label="c",
-)
-
-plot_shap_bit_counts(
-    "ACHE",
-    top_n=5,
-    panel_label="d",
-)
-
-# e–f: representative bit environments
-plot_shap_bit_structures(
-    "BACE1",
-    top_n=5,
-    panel_label="e",
-)
-
-plot_shap_bit_structures(
-    "ACHE",
-    top_n=5,
-    panel_label="f",
-)
+# c–f require SHAP rows to match the development table and saved model.
+generated_directional_figures = []
+for target, count_label, structure_label in (("BACE1", "c", "e"), ("ACHE", "d", "f")):
+    try:
+        load_directional_shap_data(target, top_n=5)
+    except ShapDataAlignmentError as exc:
+        print(f"Skipping directional SHAP figures for {target}: {exc} Rerun script 01 for matching artifacts.")
+        continue
+    plot_shap_bit_counts(target, top_n=5, panel_label=count_label)
+    plot_shap_bit_structures(target, top_n=5, panel_label=structure_label)
+    generated_directional_figures.extend([
+        f"01_qsar/figure_01_shap_bit_counts_{target}",
+        f"01_qsar/figure_01_shap_bit_structures_{target}",
+    ])
 
 
 vocabulary_path = paths["gflownet"] / "fragment_vocabulary.csv"
@@ -1374,6 +1384,7 @@ expected_stems = [
     "02_gflownet/figure_02_generated_library",
     "03_docking/figure_03_candidate_selection",
 ]
+expected_stems.extend(generated_directional_figures)
 
 check_rows = []
 for stem in expected_stems:
@@ -1391,4 +1402,6 @@ print(figure_check)
 if not figure_check[["PNG exists", "PDF exists"]].all().all():
     print("Some figures are missing. Run the corresponding plotting cells above.")
 else:
-    print("All expected result figures are available in PNG and PDF formats.")
+    print("All figures generated in this run are available in PNG and PDF formats.")
+    if len(generated_directional_figures) < 4:
+        print("Directional SHAP figures were skipped because their saved samples do not match the development data.")
