@@ -22,7 +22,7 @@ import pandas as pd
 import torch
 from tqdm.auto import tqdm
 
-from src.gflownet import build_torchgfn, score_smiles, set_torch_seed
+from src.gflownet import build_torchgfn, normalize_checkpoint_signature, score_smiles, set_torch_seed
 from src.qsar import validate_classifier_bundle
 
 
@@ -71,7 +71,7 @@ def main() -> None:
 
     # torch.load is appropriate only for checkpoints supplied by this trusted project.
     ckpt = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
-    signature = ckpt.get("config_signature") or {}
+    signature = normalize_checkpoint_signature(ckpt.get("config_signature")) or {}
     if not isinstance(signature, dict) or "model_state" not in ckpt:
         raise ValueError("This is not a fragment GFlowNet training checkpoint.")
     if signature.get("n_fragments") != len(vocab):
