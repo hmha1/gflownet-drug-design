@@ -28,6 +28,26 @@ ALLOWED_ATOMIC_NUMBERS = {6, 7, 8, 9, 15, 16, 17, 35, 53}
 RARE_ATOMIC_NUMBERS = {15, 35, 53}  # P, Br, I
 
 
+def normalize_checkpoint_signature(signature: dict | None) -> dict | None:
+    """Translate old vocabulary field names without changing their values."""
+    if not isinstance(signature, dict) or "vocabulary_config" not in signature:
+        return signature
+    legacy_keys = {
+        "tan_suat_toi_thieu": "min_frequency",
+        "tan_suat_hiem_toi_thieu": "min_rare_frequency",
+        "so_fragment_toi_da": "max_fragments",
+        "heavy_toi_thieu": "min_heavy_atoms",
+        "heavy_toi_da": "max_heavy_atoms",
+        "dummy_toi_da": "max_dummy_atoms",
+    }
+    normalized = signature.copy()
+    normalized["vocabulary_config"] = {
+        legacy_keys.get(key, key): value
+        for key, value in signature["vocabulary_config"].items()
+    }
+    return normalized
+
+
 def set_torch_seed(seed: int = 42) -> None:
     """Set deterministic seeds for Python, NumPy, and PyTorch."""
     random.seed(seed)
