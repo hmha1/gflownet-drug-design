@@ -24,7 +24,7 @@ This loads the saved GFlowNet checkpoint and both QSAR models; no training is re
 
 ## Train a new experiment
 
-Run the numbered scripts **in a separate copy** of this repository so the bundled models and outputs are preserved:
+In a separate copy, archive the bundled GFlowNet checkpoint (`models/gflownet_fragment_torchgfn.pt`), its milestone directory, and `outputs/gflownet/fragment_vocabulary*` before training. Then run:
 
 ```bash
 python scripts/00_prepare_data.py
