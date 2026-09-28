@@ -1,6 +1,6 @@
-# GFlowNet drug design: BACE1 and AChE
+# GFlowNet for dual-target drug design: A case study of BACE1 and AChE
 
-QSAR-guided fragment GFlowNet for proposing molecules against BACE1 and acetylcholinesterase (AChE). The repository includes source data, Python scripts, trained models, and selected outputs.
+QSAR-guided BRICS fragment GFlowNet for proposing molecules against BACE1 and AChE.
 
 ![Graphical abstract](./assets/graphical_abstract.png)
 
