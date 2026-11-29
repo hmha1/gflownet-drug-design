@@ -1,15 +1,4 @@
 # QSAR-guided BRICS fragment GFlowNet for dual AChE/BACE1 inhibitor design
-
-This repository contains the data, trained models, generation code and principal molecular outputs associated with a computational workflow for designing candidate dual inhibitors of acetylcholinesterase (AChE) and beta-secretase 1 (BACE1). Target-specific QSAR classifiers provide the molecular reward for a BRICS fragment-based Generative Flow Network (GFlowNet), allowing structurally diverse candidates to be sampled in proportion to their predicted dual-target activity.
-
-![Model architecture](assets/model_architecture.svg)
-
-**Figure 1.** Overview of the QSAR-guided fragment GFlowNet. The two target-specific classifiers and the BRICS action vocabulary are derived from development chemistry. During generation, the geometric mean of the AChE and BACE1 active-class probabilities defines the reward.
-
-## Abstract
-
-The workflow combines target-specific QSAR classification with fragment-based molecular generation. AChE and BACE1 classifiers were trained using target-specific ECFP fingerprints and XGBoost, with activity defined at pIC50 ≥ 6.0. Their active-class probabilities were integrated as a geometric-mean reward for a Trajectory Balance GFlowNet operating over a curated vocabulary of 512 BRICS fragments. Sampling 20,000 trajectories produced 19,957 valid molecules (99.79%); all valid structures were unique and absent by exact match from the reference data. The generated set had an ECFP4 internal diversity of 0.863. Probability and hydrogen-bond filters retained 203 candidates for subsequent structure-based evaluation. These outputs are computational predictions and do not establish biochemical activity.
-
 ## Repository contents
 
 | Path | Description |
