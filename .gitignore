@@ -1,7 +1,8 @@
 __pycache__/
-.ipynb_checkpoints/
-*.pyc
-.DS_Store
-.env
+*.py[cod]
 .venv/
-*.tmp
+.idea/
+.vscode/
+.DS_Store
+outputs/gflownet/generated_fragment_candidates_cli.csv
+outputs/gflownet/generated_fragment_candidates_cli.json

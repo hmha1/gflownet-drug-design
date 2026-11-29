@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="884.88pt" height="535.536pt" viewBox="0 0 884.88 535.536" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-11-29T20:56:54.850329</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.8, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 535.536 
+L 884.88 535.536 
+L 884.88 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 51.59448 193.245552 
+L 219.59712 193.245552 
+Q 235.26576 193.245552 235.26576 183.865104 
+L 235.26576 83.285856 
+Q 235.26576 73.905408 219.59712 73.905408 
+L 51.59448 73.905408 
+Q 35.92584 73.905408 35.92584 83.285856 
+L 35.92584 183.865104 
+Q 35.92584 193.245552 51.59448 193.245552 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #eaf2f7; stroke: #3f6f8f; stroke-width: 1.7; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 51.59448 333.952272 
+L 219.59712 333.952272 
+Q 235.26576 333.952272 235.26576 324.571824 
+L 235.26576 223.992576 
+Q 235.26576 214.612128 219.59712 214.612128 
+L 51.59448 214.612128 
+Q 35.92584 214.612128 35.92584 223.992576 
+L 35.92584 324.571824 
+Q 35.92584 333.952272 51.59448 333.952272 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #eaf2f7; stroke: #3f6f8f; stroke-width: 1.7; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 286.62408 193.245552 
+L 467.68392 193.245552 
+Q 483.35256 193.245552 483.35256 183.865104 
+L 483.35256 83.285856 
+Q 483.35256 73.905408 467.68392 73.905408 
+L 286.62408 73.905408 
+Q 270.95544 73.905408 270.95544 83.285856 
+L 270.95544 183.865104 
+Q 270.95544 193.245552 286.62408 193.245552 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #e6f3f0; stroke: #2a8c82; stroke-width: 1.7; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 286.62408 333.952272 
+L 467.68392 333.952272 
+Q 483.35256 333.952272 483.35256 324.571824 
+L 483.35256 223.992576 
+Q 483.35256 214.612128 467.68392 214.612128 
+L 286.62408 214.612128 
+Q 270.95544 214.612128 270.95544 223.992576 
+L 270.95544 324.571824 
+Q 270.95544 333.952272 286.62408 333.952272 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #e6f3f0; stroke: #2a8c82; stroke-width: 1.7; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 539.06328 263.598912 
+L 728.82792 263.598912 
+Q 744.49656 263.598912 744.49656 254.218464 
+L 744.49656 122.371056 
+Q 744.49656 112.990608 728.82792 112.990608 
+L 539.06328 112.990608 
+Q 523.39464 112.990608 523.39464 122.371056 
+L 523.39464 254.218464 
+Q 523.39464 263.598912 539.06328 263.598912 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #faf1df; stroke: #c58b34; stroke-width: 1.7; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 539.06328 432.968112 
+L 728.82792 432.968112 
+Q 744.49656 432.968112 744.49656 423.587664 
+L 744.49656 309.980016 
+Q 744.49656 300.599568 728.82792 300.599568 
+L 539.06328 300.599568 
+Q 523.39464 300.599568 523.39464 309.980016 
+L 523.39464 423.587664 
+Q 523.39464 432.968112 539.06328 432.968112 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #f5edf7; stroke: #7a4e87; stroke-width: 1.7; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 774.09288 333.952272 
+L 846.34272 333.952272 
+Q 862.01136 333.952272 862.01136 324.571824 
+L 862.01136 143.216496 
+Q 862.01136 133.836048 846.34272 133.836048 
+L 774.09288 133.836048 
+Q 758.42424 133.836048 758.42424 143.216496 
+L 758.42424 324.571824 
+Q 758.42424 333.952272 774.09288 333.952272 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #eef3e8; stroke: #567346; stroke-width: 1.7; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 227.821041 133.314912 
+Q 253.1117 133.314912 276.501702 133.314912 
+" clip-path="url(#p99a04cc78e)" style="fill: none; stroke: #3f6f8f; stroke-width: 1.7; stroke-linecap: round"/>
+    <path d="M 270.901702 130.514912 
+L 276.501702 133.314912 
+L 270.901702 136.114912 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #3f6f8f; stroke: #3f6f8f; stroke-width: 1.7; stroke-linecap: round"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 227.821041 274.021632 
+Q 253.1117 274.021632 276.501702 274.021632 
+" clip-path="url(#p99a04cc78e)" style="fill: none; stroke: #3f6f8f; stroke-width: 1.7; stroke-linecap: round"/>
+    <path d="M 270.901702 271.221632 
+L 276.501702 274.021632 
+L 270.901702 276.821632 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #3f6f8f; stroke: #3f6f8f; stroke-width: 1.7; stroke-linecap: round"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 475.454378 134.905452 
+Q 503.373402 152.336252 529.680189 168.760478 
+" clip-path="url(#p99a04cc78e)" style="fill: none; stroke: #2a8c82; stroke-width: 1.7; stroke-linecap: round"/>
+    <path d="M 526.412837 163.419653 
+L 529.680189 168.760478 
+L 523.447118 168.169865 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #2a8c82; stroke: #2a8c82; stroke-width: 1.7; stroke-linecap: round"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 474.894655 271.777477 
+Q 503.373645 239.626605 530.592371 208.898487 
+" clip-path="url(#p99a04cc78e)" style="fill: none; stroke: #2a8c82; stroke-width: 1.7; stroke-linecap: round"/>
+    <path d="M 524.783225 211.233829 
+L 530.592371 208.898487 
+L 528.975156 214.947009 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #2a8c82; stroke: #2a8c82; stroke-width: 1.7; stroke-linecap: round"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 633.9456 260.345852 
+Q 633.9456 282.099335 633.9456 301.95216 
+" clip-path="url(#p99a04cc78e)" style="fill: none; stroke: #7a4e87; stroke-width: 1.7; stroke-linecap: round"/>
+    <path d="M 636.7456 296.35216 
+L 633.9456 301.95216 
+L 631.1456 296.35216 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #7a4e87; stroke: #7a4e87; stroke-width: 1.7; stroke-linecap: round"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 736.28438 191.603388 
+Q 751.460441 205.231716 765.222358 217.590123 
+" clip-path="url(#p99a04cc78e)" style="fill: none; stroke: #c58b34; stroke-width: 1.7; stroke-linecap: round"/>
+    <path d="M 762.926616 211.765214 
+L 765.222358 217.590123 
+L 759.184985 215.931771 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #c58b34; stroke: #c58b34; stroke-width: 1.7; stroke-linecap: round"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 732.387346 364.285511 
+Q 694.960789 306.852234 731.350894 251.011333 
+" clip-path="url(#p99a04cc78e)" style="fill: none; stroke: #7a4e87; stroke-width: 1.7; stroke-linecap: round"/>
+    <path d="M 725.947593 254.174295 
+L 731.350894 251.011333 
+L 730.639283 257.231752 
+z
+" clip-path="url(#p99a04cc78e)" style="fill: #7a4e87; stroke: #7a4e87; stroke-width: 1.7; stroke-linecap: round"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 19px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #18324b" x="442.44" y="39.876791" transform="rotate(-0 442.44 39.876791)">QSAR-guided BRICS fragment GFlowNet for dual AChE/BACE1 design</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 11.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #52606d" x="442.44" y="55.023403" transform="rotate(-0 442.44 55.023403)">Development chemistry defines both the target predictors and the fragment action space</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #3f6f8f" x="68.1336" y="118.699489" transform="rotate(-0 68.1336 118.699489)">AChE data</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(68.1336 153.127431)">3,735 pre-2022 records</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(68.1336 166.069928)">816 records from 2022 onward</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(68.1336 179.012425)">Activity: pIC50 ≥ 6.0</text>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #3f6f8f" x="68.1336" y="259.406209" transform="rotate(-0 68.1336 259.406209)">BACE1 data</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(68.1336 293.834151)">2,800 pre-2022 records</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(68.1336 306.776648)">120 records from 2022 onward</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(68.1336 319.719145)">Activity: pIC50 ≥ 6.0</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #2a8c82" x="303.1632" y="118.699489" transform="rotate(-0 303.1632 118.699489)">Target-specific QSAR</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(303.1632 153.127431)">Target-specific ECFP fingerprints</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(303.1632 166.069928)">Feature selection + XGBoost</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(303.1632 179.012425)">Scaffold holdout evaluation</text>
+   </g>
+   <g id="text_9">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #2a8c82" x="303.1632" y="259.406209" transform="rotate(-0 303.1632 259.406209)">BRICS action vocabulary</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(303.1632 293.834151)">Built from development molecules only</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(303.1632 306.776648)">512 curated fragments</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(303.1632 319.719145)">Frequency-informed action prior</text>
+   </g>
+   <g id="text_11">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #c58b34" x="555.6024" y="157.784689" transform="rotate(-0 555.6024 157.784689)">Fragment GFlowNet</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(555.6024 192.212631)">Fragment-ID sequence encoder</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(555.6024 205.155128)">128-dimensional embeddings</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(555.6024 218.097625)">2-layer GRU, hidden size 256</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(555.6024 231.040122)">Trajectory Balance objective</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(555.6024 243.982619)">Up to six fragment additions</text>
+   </g>
+   <g id="text_13">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #7a4e87" x="555.6024" y="345.393649" transform="rotate(-0 555.6024 345.393649)">Dual-target reward</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(555.6024 379.821591)">R(x) = √[P(AChE active) ×</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(555.6024 392.764088)">             P(BACE1 active)]</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(555.6024 405.706585)">QSAR probabilities guide sampling</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #567346" x="790.632" y="178.630129" transform="rotate(-0 790.632 178.630129)">Output</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(790.632 213.058071)">20,000</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(790.632 226.000568)">trajectories</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(790.632 238.943065)"/>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(790.632 251.885562)">19,957 valid</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(790.632 264.828059)">and unique</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(790.632 277.770557)"/>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(790.632 290.713054)">203 screened</text>
+    <text style="font-size: 10.3px; font-family: 'DejaVu Sans'; fill: #1f2933" transform="translate(790.632 303.655551)">candidates</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 10.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #52606d" x="442.44" y="476.514064" transform="rotate(-0 442.44 476.514064)">The reward uses predicted active-class probabilities only. Molecular properties are retained for audit and downstream filtering.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p99a04cc78e">
+   <rect x="7.2" y="7.2" width="870.48" height="521.136"/>
+  </clipPath>
+ </defs>
+</svg>
