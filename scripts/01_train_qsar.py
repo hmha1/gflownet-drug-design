@@ -42,19 +42,20 @@ print(f"Optuna: {COUNT_TRIAL} trial/target; outer report: 5-fold scaffold CV")
 def train_one_target(target: str):
     print("=" * 90)
     print(f"START {target}")
-    split_file = directories["data"] / f"{target}_scaffold_split.csv"
+    dataset_name = "AChE_dataset.csv" if target == "ACHE" else "BACE1_dataset.csv"
+    split_file = directories["root"] / "data" / dataset_name
     if not split_file.exists():
-        raise FileNotFoundError(f"Missing {split_file.name}; run script 00_prepare_data.py first.")
+        raise FileNotFoundError(f"Missing final dataset: {split_file}")
     data = pd.read_csv(split_file, encoding="utf-8-sig")
     required_columns = {"canonical_SMILES", "pIC50", "active", "scaffold", "split"}
     missing_columns = required_columns - set(data.columns)
     if missing_columns:
-        raise ValueError(f"{split_file.name} is missing columns: {sorted(missing_columns)}. Rerun script 00_prepare_data.py.")
+        raise ValueError(f"{split_file.name} is missing required modeling columns: {sorted(missing_columns)}.")
 
     dev = data[data["split"] == "development_80"].reset_index(drop=True)
     test = data[data["split"] == "test_scaffold_20"].reset_index(drop=True)
     if len(dev) + len(test) != len(data):
-        raise ValueError("The split column contains unexpected values; rerun script 00_prepare_data.py.")
+        raise ValueError("The split column contains unexpected values.")
 
     assert not (set(dev["scaffold"]) & set(test["scaffold"]))
     assert set(dev["active"].unique()) == {0, 1}
@@ -206,3 +207,4 @@ paper_high_bace1 = train_one_target("BACE1")
 paper_high_ache = train_one_target("ACHE")
 print("\nSaved both QSAR classifiers, performance tables, predictions, and SHAP arrays.")
 print("Generate the result figures with scripts/plot_results.py, then run script 02_train_fragment_gflownet.py.")
+

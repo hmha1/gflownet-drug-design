@@ -34,8 +34,8 @@ bundle_ache = joblib.load(directories["models"] / "qsar_ACHE.joblib")
 validate_classifier_bundle(bundle_bace1, "BACE1")
 validate_classifier_bundle(bundle_ache, "ACHE")
 
-split_b = pd.read_csv(directories["data"] / "BACE1_scaffold_split.csv")
-split_a = pd.read_csv(directories["data"] / "ACHE_scaffold_split.csv")
+split_b = pd.read_csv(directories["root"] / "data" / "BACE1_dataset.csv")
+split_a = pd.read_csv(directories["root"] / "data" / "AChE_dataset.csv")
 assert "development_80" in set(split_b["split"])
 assert "development_80" in set(split_a["split"])
 
@@ -494,3 +494,4 @@ if not dev_audit_path.exists():
 print(f"Figure-ready development audit: {dev_audit_path}")
 print("Completed. Next, run scripts/03_export_docking.py.")
 print("Generate all result figures with scripts/plot_results.py.")
+

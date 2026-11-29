@@ -1,14 +1,19 @@
 # QSAR-guided BRICS fragment GFlowNet for dual AChE/BACE1 inhibitor design
+
+![Detailed GFlowNet architecture](assets/gflownet_architecture.png)
+
+**Figure 1.** Detailed architecture of the fragment GFlowNet, showing state encoding, policy and flow terms, fragment-addition and stop actions, state transitions, terminal-molecule construction and the Trajectory Balance objective.
+
 ## Repository contents
 
 | Path | Description |
 |---|---|
-| `data/source/` | Original AChE and BACE1 CSV files used to construct the modeling datasets |
-| `scripts/00_prepare_data.py` | Standardization, merging, activity labeling and scaffold splitting |
+| `assets/` | Detailed GFlowNet architecture image and editable draw.io source |
+| `data/` | Final AChE and BACE1 modeling datasets, including scaffold-split assignments |
 | `scripts/01_train_qsar.py` | Target-specific QSAR training, optimization and evaluation |
 | `scripts/02_train_fragment_gflownet.py` | BRICS vocabulary construction, GFlowNet training and 20,000-trajectory sampling |
 | `scripts/generate_molecules.py` | Command-line sampling from the bundled checkpoint |
-| `scripts/draw_architecture.py` | Recreates the architecture figure in SVG and 300-dpi PNG formats |
+| `scripts/draw_architecture.py` | Recreates the overview architecture figure in SVG and 300-dpi PNG formats |
 | `src/` | Chemistry, QSAR and GFlowNet implementation modules |
 | `models/` | Final AChE/BACE1 QSAR bundles and the final fragment GFlowNet checkpoint |
 | `outputs/gflownet/` | Fragment vocabulary, training history, generation audit and generated library |
@@ -19,14 +24,14 @@ Intermediate checkpoints, hyperparameter-search databases, SHAP tensors and dock
 
 ## Data
 
-The bundled source tables retain canonical SMILES, aggregated pIC50 values, document years, measurement counts and source identifiers. The temporal files are:
+The repository provides one final modeling dataset for each target. Each table contains the merged chemical records together with the binary activity label, Murcko scaffold and fixed development/holdout assignment used by the released models.
 
-| Target | Development source | Records | Post-2021 source | Records |
-|---|---:|---:|---:|---:|
-| AChE | `ACHE_train_before_2022.csv` | 3,735 | `ACHE_test_2022_onward.csv` | 816 |
-| BACE1 | `BACE1_train_before_2022.csv` | 2,800 | `BACE1_test_2022_onward.csv` | 120 |
+| Target | Final dataset | Total structures | Development (80%) | Scaffold holdout (20%) |
+|---|---|---:|---:|---:|
+| AChE | `data/AChE_dataset.csv` | 4,551 | 3,645 | 906 |
+| BACE1 | `data/BACE1_dataset.csv` | 2,920 | 2,340 | 580 |
 
-The preparation script merges the temporal sources, assigns binary activity labels at pIC50 ≥ 6.0 and creates an 80% development/20% scaffold holdout split for each target. The GFlowNet fragment vocabulary is learned only from development molecules.
+Activity is defined at pIC50 ≥ 6.0. QSAR optimization and final fitting use only rows labeled `development_80`; rows labeled `test_scaffold_20` are accessed once for evaluation. The GFlowNet fragment vocabulary is learned only from development molecules.
 
 ## Model architecture
 
@@ -87,7 +92,6 @@ The sampler loads `models/gflownet_fragment_torchgfn.pt`, both target-specific Q
 Use a separate clone or archive the bundled final artifacts before beginning a new experiment. The training code deliberately checks dataset, vocabulary and configuration signatures to prevent an incompatible checkpoint from being silently overwritten.
 
 ```bash
-python scripts/00_prepare_data.py
 python scripts/01_train_qsar.py
 python scripts/02_train_fragment_gflownet.py
 ```

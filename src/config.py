@@ -17,10 +17,10 @@ def get_project_root() -> Path:
 
 
 def get_source_data_dir() -> Path:
-    """Return the bundled source CSV directory."""
-    path = get_project_root() / "data" / "source"
+    """Return the directory containing the two merged target datasets."""
+    path = get_project_root() / "data"
     if not path.exists():
-        raise FileNotFoundError(f"Source data directory not found: {path}")
+        raise FileNotFoundError(f"Merged data directory not found: {path}")
     return path
 
 
