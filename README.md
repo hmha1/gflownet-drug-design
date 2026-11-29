@@ -43,9 +43,9 @@ The preparation script merges the temporal sources, assigns binary activity labe
 
 The optimized AChE and BACE1 classifiers use ECFP6 and ECFP4 fingerprints, respectively, followed by target-specific feature selection and XGBoost classification. For a candidate molecule \(x\), the GFlowNet reward is
 
-\[
+$$
 R(x)=\sqrt{P_{\mathrm{AChE}}(y=1\mid x)\,P_{\mathrm{BACE1}}(y=1\mid x)}.
-\]
+$$
 
 The generation policy embeds fragment identifiers into 128-dimensional vectors and processes the fragment sequence using a two-layer GRU with a hidden size of 256. The action space contains 512 curated BRICS fragments plus the stop action. Molecular construction is limited to six fragment additions and a maximum of 50 heavy atoms. The policy is trained with the Trajectory Balance objective implemented in `torchgfn` 2.4.1.
 
