@@ -61,6 +61,15 @@ The generation policy embeds fragment identifiers into 128-dimensional vectors a
 
 The complete generated library is provided in `outputs/gflownet/generated_fragment_candidates.csv`. The screened subset is provided in `outputs/screening/dual_target_candidates.csv`.
 
+## Boltz-2 prediction results
+
+The Boltz-2 prediction outputs are distributed as a separate ZIP archive through GitHub Releases due to their size.
+
+- [Download Boltz-2-results.zip (827.9 MB)](https://github.com/hmha1/gflownet-drug-design/releases/download/V1.0.0/Boltz-2-results.zip)
+- [GitHub Release V1.0.0](https://github.com/hmha1/gflownet-drug-design/releases/tag/V1.0.0)
+
+Download and extract the archive to access the prediction outputs.
+
 ## Installation
 
 Python 3.10 or 3.11 is recommended.
