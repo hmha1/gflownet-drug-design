@@ -13,7 +13,6 @@
 | `scripts/01_train_qsar.py` | Target-specific QSAR training, optimization and evaluation |
 | `scripts/02_train_fragment_gflownet.py` | BRICS vocabulary construction, GFlowNet training and 20,000-trajectory sampling |
 | `scripts/generate_molecules.py` | Command-line sampling from the bundled checkpoint |
-| `scripts/draw_architecture.py` | Recreates the overview architecture figure in SVG and 300-dpi PNG formats |
 | `src/` | Chemistry, QSAR and GFlowNet implementation modules |
 | `models/` | Final AChE/BACE1 QSAR bundles and the final fragment GFlowNet checkpoint |
 | `outputs/gflownet/` | Fragment vocabulary, training history, generation audit and generated library |
