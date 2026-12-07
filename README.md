@@ -59,8 +59,6 @@ The generation policy embeds fragment identifiers into 128-dimensional vectors a
 | Candidates with both rounded probabilities ≥ 0.70 | 272 |
 | Candidates after HBD ≤ 5 and HBA ≤ 10 | 203 |
 
-The complete generated library is provided in `outputs/gflownet/generated_fragment_candidates.csv`. The screened subset is provided in `outputs/screening/dual_target_candidates.csv`.
-
 ## Boltz-2 prediction results
 
 The Boltz-2 prediction outputs are distributed as a separate ZIP archive through GitHub Releases due to their size.
