@@ -8,7 +8,6 @@
 
 | Path | Description |
 |---|---|
-| `assets/` | Detailed GFlowNet architecture image and editable draw.io source |
 | `data/` | Final AChE and BACE1 modeling datasets, including scaffold-split assignments |
 | `scripts/01_train_qsar.py` | Target-specific QSAR training, optimization and evaluation |
 | `scripts/02_train_fragment_gflownet.py` | BRICS vocabulary construction, GFlowNet training and 20,000-trajectory sampling |
@@ -25,12 +24,12 @@ Intermediate checkpoints, hyperparameter-search databases, SHAP tensors and dock
 
 The repository provides one final modeling dataset for each target. Each table contains the merged chemical records together with the binary activity label, Murcko scaffold and fixed development/holdout assignment used by the released models.
 
-| Target | Final dataset | Total structures | Development (80%) | Scaffold holdout (20%) |
+| Target | Final dataset | Total structures | Training set (80%) | Scaffold holdout (20%) |
 |---|---|---:|---:|---:|
 | AChE | `data/AChE_dataset.csv` | 4,551 | 3,645 | 906 |
 | BACE1 | `data/BACE1_dataset.csv` | 2,920 | 2,340 | 580 |
 
-Activity is defined at pIC50 ≥ 6.0. QSAR optimization and final fitting use only rows labeled `development_80`; rows labeled `test_scaffold_20` are accessed once for evaluation. The GFlowNet fragment vocabulary is learned only from development molecules.
+Activity is defined at pIC50 ≥ 6.0. The GFlowNet fragment vocabulary is learned only from development molecules.
 
 ## Model architecture
 
